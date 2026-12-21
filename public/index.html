@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Richard L. Bacci — Full-stack developer</title>
+    <meta name="description" content="Richard L. Bacci, full-stack developer and 23-year firefighter and paramedic in Cleveland. Production Rails apps, Linux desktop plugins, and automated engineering workflows.">
+    <link rel="canonical" href="https://rickbacci.me/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/site.css">
+    <script src="/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#top">Skip to content</a>
+    <header class="site-header">
+      <div class="nav">
+        <a class="brand" href="#top">
+          <span class="brand-name">rickbacci.me</span>
+          <span class="brand-loc">// cleveland, oh</span>
+        </a>
+        <div class="toggles">
+          <div class="pill" role="group" aria-label="Site version">
+            <button type="button" id="era-2026" aria-pressed="true">2026 · Now</button>
+            <button type="button" id="era-2016" aria-pressed="false">2016 · Original</button>
+          </div>
+          <div class="pill pill-subtle" role="group" aria-label="Color theme">
+            <button type="button" id="theme-dark" aria-pressed="true">Dark</button>
+            <button type="button" id="theme-light" aria-pressed="false">Light</button>
+          </div>
+        </div>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#work">Projects</a>
+          <a href="#experience">Experience</a>
+          <a href="/resume.pdf">Resume PDF</a>
+        </nav>
+      </div>
+    </header>
+
+    <iframe id="era-frame" class="era-frame" title="2016 original portfolio site" allow="unload" hidden></iframe>
+
+    <main class="page" id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <p class="avail"><span class="avail-dot" aria-hidden="true"></span> Open to full-time &amp; contract · Local (Cleveland) or Remote</p>
+              <h1 id="hero-title">Full-stack developer.<br>23-year firefighter &amp; paramedic.</h1>
+              <p class="lede">I build production Ruby on Rails web apps, Linux desktop plugins, and automated AI-assisted engineering workflows — calm under pressure, tested before it ships.</p>
+              <div class="actions">
+                <a class="btn btn-primary" href="/resume.pdf" download>Download 1-Page Resume (PDF)</a>
+                <a class="btn btn-ghost" href="https://github.com/rickbacci">GitHub →</a>
+                <button type="button" class="btn btn-ghost" id="copy-email" data-email="rickbacci@gmail.com">
+                  <span id="copy-email-label" role="status" aria-live="polite">rickbacci@gmail.com</span>
+                </button>
+                <input id="copy-email-fallback" class="copy-fallback" type="text" readonly value="rickbacci@gmail.com" hidden>
+              </div>
+            </div>
+            <figure class="portrait-wrap">
+              <img class="portrait" src="/img/about/oval_me.jpg" width="176" height="240" alt="Portrait of Richard L. Bacci">
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="work" aria-labelledby="work-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="work-title">Selected work (2025 – 2026)</h2>
+            <p class="section-note">Production apps &amp; open-source tools</p>
+          </div>
+          <div class="bento">
+            <article class="card">
+              <div class="card-top">
+                <h3>Private Client Web App</h3>
+                <span class="badge">Private production</span>
+              </div>
+              <p>Full-stack Ruby on Rails 8 web application deployed to a Hostinger Linux VPS with Kamal and Docker, automated backups, and test suite.</p>
+              <ul class="tags">
+                <li>Rails 8</li>
+                <li>Kamal</li>
+                <li>Docker</li>
+                <li>PostgreSQL</li>
+              </ul>
+            </article>
+
+            <article class="card">
+              <div class="card-top">
+                <h3>Yagi &amp; Quattrograph</h3>
+                <span class="badge">Open Source</span>
+              </div>
+              <p>Linux desktop plugins for Omarchy: <a href="https://github.com/rickbacci/yagi">Yagi</a> (Python live OTA TV tuner with timeshift &amp; closed captions) and <a href="https://github.com/rickbacci/quattrograph">Quattrograph</a> (QML drawing app).</p>
+              <ul class="tags">
+                <li>Python</li>
+                <li>QML</li>
+                <li>Linux</li>
+                <li>Streaming</li>
+              </ul>
+            </article>
+
+            <a class="card card-link" href="https://grandpas-toybox.netlify.app">
+              <div class="card-top">
+                <h3>Grandpa's Toybox</h3>
+                <span class="badge">Live on Netlify</span>
+              </div>
+              <p>Mobile-first JavaScript web app built with automated GitHub CI checks and Netlify PR deploy previews on every branch.</p>
+              <ul class="tags">
+                <li>JavaScript</li>
+                <li>Netlify</li>
+                <li>GitHub CI</li>
+              </ul>
+            </a>
+
+            <article class="card">
+              <div class="card-top">
+                <h3>iRacing Connector</h3>
+                <span class="badge">Desktop App</span>
+              </div>
+              <p>Real-time C# telemetry overlay for iRacing reading live simulator data with low-latency HUD rendering.</p>
+              <ul class="tags">
+                <li>C#</li>
+                <li>Telemetry</li>
+                <li>Overlay UI</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="rebuild" aria-labelledby="rebuild-title">
+        <div class="wrap">
+          <article class="card callout">
+            <div>
+              <h2 id="rebuild-title">How this site was rebuilt (2016 → 2026)</h2>
+              <p>Replaced my original 2016 Jekyll portfolio site with a zero-dependency static build using a versioned multi-agent PR/CI workflow in Grok Bot. Hit the 2016 · Original toggle above to see where it started.</p>
+            </div>
+            <p class="callout-kicker">Jekyll → Static + CI</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="about" aria-labelledby="about-title">
+        <div class="wrap">
+          <div class="block">
+            <h2 id="about-title">About</h2>
+            <div class="about-copy">
+              <p>I served 23 years as a firefighter and paramedic with the Village of Cuyahoga Heights Fire Department, then stepped back around COVID. In 2025 I returned full-time to build production Rails 8 apps, Linux desktop plugins, and automated AI-assisted workflows.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="skills" aria-labelledby="skills-title">
+        <div class="wrap resume-block">
+          <h2 id="skills-title">Technical Skills</h2>
+          <p class="summary">Full-stack web developer and retired firefighter/paramedic (23 years) with production experience in Ruby on Rails, JavaScript, and AI-assisted software engineering. Experienced across web applications, Linux desktop plugins, and containerized VPS deployments. Calm under pressure, dependable, and focused on shipping tested, maintainable code.</p>
+          <p class="skill-line"><strong>Languages &amp; Frameworks:</strong> Ruby on Rails (Rails 4–8), JavaScript, Python, C#, QML, React, React Native, Node.js, HTML, CSS</p>
+          <p class="skill-line"><strong>Infrastructure &amp; Data:</strong> Docker, Kamal, PostgreSQL, Firebase, AWS, Netlify, Linux, Git, GitHub CI</p>
+          <p class="skill-line"><strong>Practices &amp; Tooling:</strong> Test-Driven Development (RSpec, Capybara), AI-assisted development (Grok Bot, OpenCode, Gemini), multi-agent PR/CI review workflows</p>
+        </div>
+      </section>
+
+      <section class="section" id="experience" aria-labelledby="experience-title">
+        <div class="wrap">
+          <h2 id="experience-title">Experience</h2>
+          <div class="jobs">
+            <article class="card job">
+              <header class="job-head">
+                <h3>Independent Software Development</h3>
+                <p class="when">2025 – Present</p>
+              </header>
+              <ul>
+                <li>Built and operate a production Ruby on Rails 8 web application for a private client, deployed to a Hostinger Linux VPS with Kamal and Docker, with automated backups and a test suite.</li>
+                <li>Built and published open-source Linux desktop plugins for Omarchy: Yagi (Python live over-the-air TV tuner with timeshift and closed-caption stream processing) and Quattrograph (QML drawing app).</li>
+                <li>Built Grandpa's Toybox (mobile-first JavaScript web app on Netlify with automated PR preview deploys and CI) and iRacing Connector (C# live telemetry overlay).</li>
+                <li>Built and iterate on an automated multi-agent engineering workflow in Grok Bot, using versioned team playbooks and skills in Git, separate build and code-review agents, automated GitHub CI checks, and merge-gate scripts.</li>
+              </ul>
+            </article>
+            <article class="card job">
+              <header class="job-head">
+                <h3>Wander, Inc. — Full-Stack Web Developer</h3>
+                <p class="when">May 2019 – Sep 2019</p>
+              </header>
+              <ul>
+                <li>Helped design and build a cross-platform React Native mobile app (iOS and Android) for live child-tracker location display, backed by Firebase authentication and data storage.</li>
+              </ul>
+            </article>
+            <article class="card job">
+              <header class="job-head">
+                <h3>Tradery Labs, Inc. — Full-Stack Web Developer</h3>
+                <p class="when">Jan 2018 – Jan 2019</p>
+              </header>
+              <ul>
+                <li>Refined infrastructure prototypes and built containerized Node.js microservices with centralized logging (Elasticsearch, Logstash, Amazon Firehose), deployed to AWS via Docker and OpenShift.</li>
+              </ul>
+            </article>
+            <article class="card job">
+              <header class="job-head">
+                <h3>Wastebits, Inc. — Full-Stack Web Developer</h3>
+                <p class="when">Oct 2016 – Jan 2018</p>
+              </header>
+              <ul>
+                <li>Worked with the CTO and engineering team on new features, support-ticket debugging, refactoring, and regression test suites across a Ruby on Rails backend and Angular frontend.</li>
+              </ul>
+            </article>
+            <article class="card job">
+              <header class="job-head">
+                <h3>Freelance Software Development</h3>
+                <p class="when">2014 – 2019</p>
+              </header>
+              <ul>
+                <li>Built custom shipping-status web software in Ruby on Rails (deployed to Heroku) that reduced support call volume; configured Microsoft SQL Server and migrated legacy SQL queries to ActiveRecord.</li>
+              </ul>
+            </article>
+            <article class="card job">
+              <header class="job-head">
+                <h3>Village of Cuyahoga Heights Fire Department — Firefighter / Paramedic &amp; IT Administrator</h3>
+                <p class="when">Aug 1991 – Dec 2014</p>
+              </header>
+              <ul>
+                <li>Served 23 years as a firefighter/paramedic, Senior Fire Pumper &amp; Aerial Driver, and Union President (Local #702).</li>
+                <li>Built and maintained FileMaker Pro databases and entry forms alongside fire/EMS duties to log inspections, ambulance runs, and training records, plus general department IT support.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="education" aria-labelledby="education-title">
+        <div class="wrap">
+          <h2 id="education-title">Education</h2>
+          <article class="card edu">
+            <header class="edu-head">
+              <h3>Turing School of Software &amp; Design — Full-Stack Web Engineering</h3>
+              <p class="when">2015 – 2016</p>
+            </header>
+            <ul>
+              <li>Intensive 7-month program in Ruby, Rails, JavaScript, OOP, TDD/BDD, APIs, security, and Agile workflows.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div class="wrap">
+          <span>Richard L. Bacci · Cleveland, OH</span>
+          <a href="https://github.com/rickbacci">github.com/rickbacci</a>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
