@@ -2,8 +2,8 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 
-const PHONE = "216-571-1397";
-const FORBIDDEN = [PHONE, "2165711397", "linkedin", "turing bootcamp"];
+const PHONE_RE = /\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b/;
+const FORBIDDEN = ["linkedin", "turing bootcamp"];
 
 test.beforeEach(async ({ page }) => {
   page.__errors = [];
@@ -71,8 +71,11 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   await expect(page.locator('a[href="https://github.com/rickbacci/yagi"]')).toBeVisible();
   await expect(page.locator('a[href="https://github.com/rickbacci/quattrograph"]')).toBeVisible();
   await expect(page.locator('a[href="https://grandpas-toybox.netlify.app"]')).toBeVisible();
-  await expect(page.locator('a[href="https://github.com/rickbacci/iracing-connector"]')).toBeVisible();
   await expect(page.locator('a[href="https://github.com/rickbacci"]').first()).toBeVisible();
+  const iracing = page.locator("#work article", { hasText: "iRacing Connector" });
+  await expect(iracing).toContainText("Desktop App");
+  await expect(iracing).toContainText("low-latency HUD rendering");
+  await expect(iracing.locator("a")).toHaveCount(0);
 
   const hrefs = await page.locator("a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") || ""));
   expect(hrefs.some((href) => /github\.com\/.*grandpa/i.test(href))).toBe(false);
@@ -84,6 +87,9 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   await expect(page.getByText(/Turing bootcamp/i)).toHaveCount(0);
 
   const html = await page.content();
+  const visibleText = await page.locator("body").innerText();
+  expect(visibleText).not.toMatch(PHONE_RE);
+  expect(html).not.toMatch(PHONE_RE);
   for (const term of FORBIDDEN) {
     expect(html.toLowerCase()).not.toContain(term.toLowerCase());
   }
@@ -132,7 +138,7 @@ test("resume pdf matches the committed file and sections mirror it", async ({ pa
   expect(response.headers()["content-type"] || "").toContain("pdf");
   const body = Buffer.from(await response.body());
   expect(body.subarray(0, 5).toString()).toBe("%PDF-");
-  const disk = fs.readFileSync(path.join(__dirname, "..", "resume.pdf"));
+  const disk = fs.readFileSync(path.join(__dirname, "..", "public", "resume.pdf"));
   expect(Buffer.compare(body, disk)).toBe(0);
 
   await page.goto("/");
@@ -170,7 +176,7 @@ test("resume pdf matches the committed file and sections mirror it", async ({ pa
   await expectClean(page);
 });
 
-test("copy email falls back when the clipboard API rejects", async ({ page }) => {
+test("copy email shows the fallback field when clipboard and execCommand both fail", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -178,12 +184,13 @@ test("copy email falls back when the clipboard API rejects", async ({ page }) =>
     });
   });
   await page.goto("/");
+  await page.evaluate(() => {
+    document.execCommand = () => false;
+  });
   await page.locator("#copy-email").click();
-  const label = page.locator("#copy-email-label");
-  await expect(label).toHaveText(/Copied|Press Ctrl\+C to copy/);
-  if ((await label.textContent()) === "Press Ctrl+C to copy") {
-    await expect(page.locator("#copy-email-fallback")).toBeVisible();
-  }
+  await expect(page.locator("#copy-email-fallback")).toBeVisible();
+  await expect(page.locator("#copy-email-label")).toHaveText("Press Ctrl+C to copy");
+  await expect(page.locator("#copy-email-fallback")).toHaveValue("rickbacci@gmail.com");
   await expectClean(page);
 });
 
@@ -197,24 +204,46 @@ test("public html has no phone number, LinkedIn link, or bootcamp wording", asyn
       else if (entry.name.endsWith(".html") || full.endsWith(`${path.sep}site.js`) || full.endsWith(`${path.sep}site.css`)) files.push(full);
     }
   };
-  walk(path.join(__dirname, ".."));
+  walk(path.join(__dirname, "..", "public"));
   expect(files.length).toBeGreaterThan(1);
   for (const file of files) {
-    const text = fs.readFileSync(file, "utf8").toLowerCase();
-    expect(text, file).not.toContain("216-571-1397");
-    expect(text, file).not.toContain("2165711397");
+    const raw = fs.readFileSync(file, "utf8");
+    const text = raw.toLowerCase();
+    expect(raw, file).not.toMatch(PHONE_RE);
     expect(text, file).not.toContain("linkedin");
     expect(text, file).not.toContain("turing bootcamp");
   }
 });
 
+test("public directory contains only the static site", () => {
+  const site = path.join(__dirname, "..", "public");
+  const allowedTop = new Set(["index.html", "site.css", "site.js", "resume.pdf", "favicon.svg", "_headers", "img", "2016"]);
+  for (const name of fs.readdirSync(site)) {
+    expect(allowedTop.has(name), name).toBe(true);
+  }
+  const banned = new Set(["MEMORY.md", "package.json", "package-lock.json", "_config.yml", "Gemfile", "Gemfile.lock"]);
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      expect(banned.has(entry.name), entry.name).toBe(false);
+      if (entry.isDirectory()) walk(path.join(dir, entry.name));
+    }
+  };
+  walk(site);
+});
+
 test("netlify config publishes static files with security headers", async () => {
   const root = path.join(__dirname, "..");
   const toml = fs.readFileSync(path.join(root, "netlify.toml"), "utf8");
-  const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
-  expect(toml).toMatch(/publish\s*=\s*"\."/);
+  const headers = fs.readFileSync(path.join(root, "public", "_headers"), "utf8");
+  expect(toml).toMatch(/publish\s*=\s*"public"/);
+  expect(toml).not.toMatch(/publish\s*=\s*"\."/);
   expect(toml).not.toMatch(/command\s*=\s*".*jekyll/i);
   expect(toml).toContain("[context.deploy-preview]");
+  expect(toml).toContain("[[headers]]");
+  expect(toml).toContain('X-Frame-Options = "SAMEORIGIN"');
+  expect(toml).toContain("Content-Security-Policy");
+  expect(toml).toContain('X-Content-Type-Options = "nosniff"');
+  expect(toml).toContain("Strict-Transport-Security");
   expect(headers).toContain("X-Frame-Options: SAMEORIGIN");
   expect(headers).not.toContain("X-Frame-Options: DENY");
   expect(headers).toContain("Content-Security-Policy:");
