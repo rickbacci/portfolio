@@ -68,9 +68,23 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   await expect(privateCard).toContainText("Hostinger");
   await expect(privateCard.locator("a")).toHaveCount(0);
 
-  await expect(page.locator('a[href="https://github.com/rickbacci/yagi"]')).toBeVisible();
-  await expect(page.locator('a[href="https://github.com/rickbacci/quattrograph"]')).toBeVisible();
-  await expect(page.locator('a[href="https://grandpas-toybox.netlify.app"]')).toBeVisible();
+  const plugins = page.locator("#work article", { hasText: "Yagi & Quattrograph" });
+  const pluginLinks = [
+    ["Yagi (GitHub)", "https://github.com/rickbacci/yagi"],
+    ["Yagi (Marketplace)", "https://plugins.omarchy.org/plugin.html?id=richardb.yagi"],
+    ["Quattrograph (GitHub)", "https://github.com/rickbacci/quattrograph"],
+    ["Quattrograph (Marketplace)", "https://plugins.omarchy.org/plugin.html?id=richardb-quattrograph"]
+  ];
+  for (const [name, href] of pluginLinks) {
+    const link = plugins.getByRole("link", { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  const toybox = page.locator('a[href="https://grandpas-toybox.netlify.app"]');
+  await expect(toybox).toBeVisible();
+  await expect(toybox).toContainText("Early rough prototype proving out automated GitHub CI checks and Netlify PR deploy previews on every branch.");
   await expect(page.locator('a[href="https://github.com/rickbacci"]').first()).toBeVisible();
   const iracing = page.locator("#work article", { hasText: "iRacing Connector" });
   await expect(iracing).toContainText("Desktop App");
