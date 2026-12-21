@@ -457,7 +457,7 @@ test("public html has no phone number, LinkedIn link, or bootcamp wording", asyn
 
 test("public directory contains only the static site", () => {
   const site = path.join(__dirname, "..", "public");
-  const allowedTop = new Set(["index.html", "site.css", "site.js", "resume.pdf", "favicon.svg", "_headers", "img", "2016"]);
+  const allowedTop = new Set(["index.html", "site.css", "site.js", "resume.pdf", "favicon.svg", "_headers", "img", "2016", "robots.txt", "sitemap.xml", "llms.txt"]);
   for (const name of fs.readdirSync(site)) {
     expect(allowedTop.has(name), name).toBe(true);
   }
@@ -490,4 +490,99 @@ test("netlify config publishes static files with security headers", async () => 
   expect(headers).toContain("X-Content-Type-Options: nosniff");
   expect(headers).toContain("Strict-Transport-Security:");
   expect(headers).toContain("unsafe-inline");
+});
+
+const PUBLIC_GITHUB = new Set([
+  "https://github.com/rickbacci",
+  "https://github.com/rickbacci/yagi",
+  "https://github.com/rickbacci/quattrograph"
+]);
+
+function assertNoPrivateRepos(text, label) {
+  const found = text.match(/https?:\/\/github\.com\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?/g) || [];
+  expect(found.length, label).toBeGreaterThan(0);
+  for (const url of found) {
+    expect(PUBLIC_GITHUB.has(url), `${label} ${url}`).toBe(true);
+  }
+  expect(text.toLowerCase(), label).not.toContain("grokbot-sync");
+}
+
+test("crawl files, open graph tags, and person structured data", async ({ page, request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const robotsType = robots.headers()["content-type"] || "";
+  expect(robotsType).toContain("text/plain");
+  expect(robotsType).not.toContain("html");
+  const robotsBody = await robots.text();
+  expect(robotsBody).not.toMatch(/<!doctype html/i);
+  expect(robotsBody).toBe("User-agent: *\nAllow: /\n\nSitemap: https://rickbacci.me/sitemap.xml\n");
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const sitemapType = sitemap.headers()["content-type"] || "";
+  expect(sitemapType).toContain("xml");
+  expect(sitemapType).not.toContain("html");
+  const sitemapBody = await sitemap.text();
+  expect(sitemapBody).not.toMatch(/<!doctype html/i);
+  expect(sitemapBody.trim().startsWith("<?xml")).toBe(true);
+  expect(sitemapBody).toContain("<loc>https://rickbacci.me/</loc>");
+  expect(sitemapBody).toContain("<loc>https://rickbacci.me/2016/</loc>");
+  expect(sitemapBody).not.toMatch(/github\.com/i);
+
+  const llms = await request.get("/llms.txt");
+  expect(llms.status()).toBe(200);
+  const llmsType = llms.headers()["content-type"] || "";
+  expect(llmsType).toContain("text/plain");
+  expect(llmsType).not.toContain("html");
+  const llmsBody = await llms.text();
+  expect(llmsBody).not.toMatch(/<!doctype html/i);
+  expect(llmsBody).not.toMatch(PHONE_RE);
+  for (const snippet of [
+    "Richard (Rick) Bacci",
+    "After retiring from the Village of Cuyahoga Heights Fire Department",
+    "https://github.com/rickbacci/yagi",
+    "https://plugins.omarchy.org/plugin.html?id=richardb.yagi",
+    "https://github.com/rickbacci/quattrograph",
+    "https://plugins.omarchy.org/plugin.html?id=richardb-quattrograph",
+    "https://grandpas-toybox.netlify.app",
+    "https://github.com/rickbacci",
+    "https://rickbacci.me/resume.pdf",
+    "https://rickbacci.me/",
+    "rickbacci@gmail.com",
+    "Private Client Web App",
+    "iRacing Connector",
+    "Multi-Agent Dev Pipeline",
+    "Ruby on Rails (Rails 4–8), JavaScript, Python, C#, QML, React, React Native, Node.js, HTML, CSS"
+  ]) {
+    expect(llmsBody, snippet).toContain(snippet);
+  }
+  assertNoPrivateRepos(llmsBody, "llms.txt");
+
+  await page.goto("/");
+  const description = await page.locator('meta[name="description"]').getAttribute("content");
+  const og = {};
+  for (const prop of ["og:title", "og:description", "og:type", "og:url"]) {
+    const content = await page.locator(`meta[property="${prop}"]`).getAttribute("content");
+    expect(content, prop).toBeTruthy();
+    expect(content.trim().length, prop).toBeGreaterThan(0);
+    og[prop] = content;
+  }
+  expect(og["og:title"]).toBe(await page.title());
+  expect(og["og:description"]).toBe(description);
+  expect(og["og:type"]).toBe("website");
+  expect(og["og:url"]).toBe("https://rickbacci.me/");
+
+  const blocks = page.locator('script[type="application/ld+json"]');
+  await expect(blocks).toHaveCount(1);
+  const data = JSON.parse(await blocks.textContent());
+  expect(data["@context"]).toBe("https://schema.org");
+  expect(data["@type"]).toBe("Person");
+  expect(data.name).toBe("Richard L. Bacci");
+  expect(data.url).toBe("https://rickbacci.me/");
+  expect(data.jobTitle).toBeTruthy();
+  expect(data.description).toBeTruthy();
+  expect(data.sameAs.length).toBeGreaterThan(0);
+  expect(data.knowsAbout.length).toBeGreaterThan(0);
+  assertNoPrivateRepos(JSON.stringify(data), "json-ld");
+  await expectClean(page);
 });
