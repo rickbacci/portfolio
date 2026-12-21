@@ -162,20 +162,31 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   await expect(privateCard).toContainText("Hostinger");
   await expect(privateCard.locator("a")).toHaveCount(0);
 
-  const plugins = page.locator("#work article", { hasText: "Yagi & Quattrograph" });
-  const pluginLinks = [
-    ["Yagi (GitHub)", "https://github.com/rickbacci/yagi"],
-    ["Yagi (Marketplace)", "https://plugins.omarchy.org/plugin.html?id=richardb.yagi"],
-    ["Quattrograph (GitHub)", "https://github.com/rickbacci/quattrograph"],
-    ["Quattrograph (Marketplace)", "https://plugins.omarchy.org/plugin.html?id=richardb-quattrograph"]
+  const yagi = page.locator("#work article", { has: page.getByRole("heading", { name: "Yagi", exact: true }) });
+  const quattrograph = page.locator("#work article", { has: page.getByRole("heading", { name: "Quattrograph", exact: true }) });
+  const pluginCards = [
+    [yagi, [
+      ["GitHub", "https://github.com/rickbacci/yagi"],
+      ["Omarchy Marketplace", "https://plugins.omarchy.org/plugin.html?id=richardb.yagi"]
+    ]],
+    [quattrograph, [
+      ["GitHub", "https://github.com/rickbacci/quattrograph"],
+      ["Omarchy Marketplace", "https://plugins.omarchy.org/plugin.html?id=richardb-quattrograph"]
+    ]]
   ];
-  for (const [name, href] of pluginLinks) {
-    const link = plugins.getByRole("link", { name, exact: true });
-    await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", href);
-    await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  for (const [card, links] of pluginCards) {
+    await expect(card).toHaveCount(1);
+    await expect(card.locator("a")).toHaveCount(links.length);
+    for (const [name, href] of links) {
+      const link = card.getByRole("link", { name, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
   }
+  await expect(yagi).toContainText("Over-the-air TV plugin for Omarchy");
+  await expect(quattrograph).toContainText("hypotrochoid");
   const toybox = page.locator('a[href="https://grandpas-toybox.netlify.app"]');
   await expect(toybox).toBeVisible();
   await expect(toybox).toContainText("Early rough prototype proving out automated GitHub CI checks and Netlify PR deploy previews on every branch.");
@@ -185,9 +196,22 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   await expect(iracing).toContainText("low-latency HUD rendering");
   await expect(iracing.locator("a")).toHaveCount(0);
 
+  const pipeline = page.locator("#work article", { has: page.getByRole("heading", { name: "Multi-Agent Dev Pipeline", exact: true }) });
+  await expect(pipeline).toHaveCount(1);
+  await expect(pipeline).toContainText("Private workflow");
+  await expect(pipeline).toContainText("independent builder");
+  await expect(pipeline).toContainText("separate PR reviewer");
+  await expect(pipeline).toContainText("verified-done proof before merge");
+  await expect(pipeline).toContainText("shared skills playbook");
+  await expect(pipeline.locator("a")).toHaveCount(0);
+  await expect(pipeline.locator(".tags")).toContainText("Multi-agent");
+  await expect(pipeline.locator(".tags")).toContainText("CI gates");
+
   const hrefs = await page.locator("a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") || ""));
   expect(hrefs.some((href) => /github\.com\/.*grandpa/i.test(href))).toBe(false);
   expect(hrefs.join("\n").toLowerCase()).not.toContain("linkedin");
+  expect(hrefs.join("\n").toLowerCase()).not.toContain("grokbot-sync");
+  expect((await page.content()).toLowerCase()).not.toContain("grokbot-sync");
 
   await expect(page.getByRole("heading", { name: "How this site was rebuilt (2016 → 2026)" })).toBeVisible();
   await expect(page.getByText("Replaced my original 2016 Jekyll portfolio site with a zero-dependency static build using a versioned multi-agent PR/CI workflow in Grok Bot.")).toBeVisible();
@@ -200,6 +224,77 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   expect(html).not.toMatch(PHONE_RE);
   for (const term of FORBIDDEN) {
     expect(html.toLowerCase()).not.toContain(term.toLowerCase());
+  }
+
+  await expectClean(page);
+});
+
+test("six project cards stay a 2 by 3 grid on desktop and a column on a phone", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "viewport matrix runs once");
+
+  const cards = page.locator("#work .bento > article.card, #work .bento > a.card");
+  const titles = [
+    "Private Client Web App",
+    "Yagi",
+    "Quattrograph",
+    "Grandpa's Toybox",
+    "iRacing Connector",
+    "Multi-Agent Dev Pipeline"
+  ];
+
+  await page.goto("/");
+
+  for (const theme of ["dark", "light"]) {
+    await page.getByRole("button", { name: theme === "dark" ? "Dark" : "Light" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+    for (const width of [1280, 1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await expect(cards).toHaveCount(6);
+      await expect(cards.locator("h3")).toHaveText(titles);
+
+      const boxes = await cards.evaluateAll((nodes) => nodes.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          top: Math.round(rect.top),
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+          height: Math.round(rect.height)
+        };
+      }));
+
+      if (width >= 1280) {
+        expect(new Set(boxes.map((box) => box.left)).size).toBe(2);
+        expect(new Set(boxes.map((box) => box.top)).size).toBe(3);
+        for (let i = 0; i < boxes.length; i += 2) {
+          expect(boxes[i].top).toBe(boxes[i + 1].top);
+          expect(boxes[i].left).toBeLessThan(boxes[i + 1].left);
+          expect(boxes[i].right).toBeLessThanOrEqual(boxes[i + 1].left);
+          expect(Math.abs(boxes[i].height - boxes[i + 1].height)).toBeLessThanOrEqual(1);
+        }
+      } else {
+        expect(new Set(boxes.map((box) => box.left)).size).toBe(1);
+        for (let i = 1; i < boxes.length; i += 1) {
+          expect(boxes[i].top).toBeGreaterThan(boxes[i - 1].top);
+        }
+      }
+
+      const pipeline = cards.filter({ has: page.getByRole("heading", { name: "Multi-Agent Dev Pipeline", exact: true }) });
+      await expect(pipeline.locator("a")).toHaveCount(0);
+      const pipelineHtml = (await pipeline.innerHTML()).toLowerCase();
+      expect(pipelineHtml).not.toContain("github.com");
+      expect(pipelineHtml).not.toContain("grokbot-sync");
+
+      const yagi = cards.filter({ has: page.getByRole("heading", { name: "Yagi", exact: true }) });
+      const quattrograph = cards.filter({ has: page.getByRole("heading", { name: "Quattrograph", exact: true }) });
+      await expect(yagi.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/rickbacci/yagi");
+      await expect(yagi.getByRole("link", { name: "Omarchy Marketplace" })).toHaveAttribute("href", "https://plugins.omarchy.org/plugin.html?id=richardb.yagi");
+      await expect(quattrograph.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/rickbacci/quattrograph");
+      await expect(quattrograph.getByRole("link", { name: "Omarchy Marketplace" })).toHaveAttribute("href", "https://plugins.omarchy.org/plugin.html?id=richardb-quattrograph");
+
+      const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflowX).toBeLessThanOrEqual(1);
+    }
   }
 
   await expectClean(page);
