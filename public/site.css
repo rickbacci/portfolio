@@ -425,6 +425,26 @@ h1 {
   text-underline-offset: 3px;
 }
 
+.plugin-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.plugin-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.plugin-links a {
+  white-space: nowrap;
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
