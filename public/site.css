@@ -330,8 +330,9 @@ h1 {
   display: block;
   width: 176px;
   height: auto;
-  background: #000;
-  border-radius: 28px;
+  object-fit: cover;
+  background: transparent;
+  border-radius: 50%;
   box-shadow:
     0 0 0 1px var(--line-strong),
     0 0 0 7px var(--portrait-ring),

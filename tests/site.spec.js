@@ -25,6 +25,11 @@ async function expectClean(page) {
   expect(page.__broken, page.__broken.join("\n")).toEqual([]);
 }
 
+async function expectOvalPortrait(portrait) {
+  await expect(portrait).toHaveCSS("border-radius", "50%");
+  await expect(portrait).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+}
+
 test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
@@ -37,6 +42,7 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   const portrait = page.locator('img[alt="Portrait of Richard L. Bacci"]');
   await expect(portrait).toBeVisible();
   await expect.poll(() => portrait.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await expectOvalPortrait(portrait);
 
   const skylineLoaded = await page.evaluate(() => new Promise((resolve) => {
     const img = new Image();
@@ -53,6 +59,7 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(lightBg).not.toBe("rgb(11, 15, 23)");
   await expect.poll(() => portrait.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await expectOvalPortrait(portrait);
 
   await page.getByRole("button", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
