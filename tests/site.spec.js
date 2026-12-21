@@ -209,12 +209,16 @@ test("public html has no phone number, LinkedIn link, or bootcamp wording", asyn
 });
 
 test("netlify config publishes static files with security headers", async () => {
-  const toml = fs.readFileSync(path.join(__dirname, "..", "netlify.toml"), "utf8");
+  const root = path.join(__dirname, "..");
+  const toml = fs.readFileSync(path.join(root, "netlify.toml"), "utf8");
+  const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
   expect(toml).toMatch(/publish\s*=\s*"\."/);
   expect(toml).not.toMatch(/command\s*=\s*".*jekyll/i);
-  expect(toml).toContain('X-Frame-Options = "SAMEORIGIN"');
-  expect(toml).toContain("Content-Security-Policy");
-  expect(toml).toContain("X-Content-Type-Options = \"nosniff\"");
-  expect(toml).toContain("Strict-Transport-Security");
   expect(toml).toContain("[context.deploy-preview]");
+  expect(headers).toContain("X-Frame-Options: SAMEORIGIN");
+  expect(headers).not.toContain("X-Frame-Options: DENY");
+  expect(headers).toContain("Content-Security-Policy:");
+  expect(headers).toContain("X-Content-Type-Options: nosniff");
+  expect(headers).toContain("Strict-Transport-Security:");
+  expect(headers).toContain("unsafe-inline");
 });
