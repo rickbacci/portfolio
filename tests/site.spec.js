@@ -25,6 +25,100 @@ async function expectClean(page) {
   expect(page.__broken, page.__broken.join("\n")).toEqual([]);
 }
 
+function radiiPx(raw, width, height) {
+  const parts = String(raw || "0").trim().split(/\s+/);
+  const toPx = (token, size) => (token.endsWith("%") ? (parseFloat(token) / 100) * size : parseFloat(token));
+  return {
+    horiz: toPx(parts[0], width),
+    vert: toPx(parts[1] || parts[0], height)
+  };
+}
+
+test("hero portrait ring hugs the oval without console errors or horizontal overflow", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".brand-loc")).toHaveText("// cleveland, oh");
+
+  const checkOval = async () => {
+    const wrap = page.locator(".portrait-wrap");
+    const portrait = page.locator('img[alt="Portrait of Richard L. Bacci"]');
+    await expect(portrait).toBeVisible();
+    await expect.poll(() => portrait.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    await wrap.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+
+    const metrics = await wrap.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const img = el.querySelector(".portrait");
+      const ics = getComputedStyle(img);
+      const rect = el.getBoundingClientRect();
+      const imgRect = img.getBoundingClientRect();
+      return {
+        overflow: cs.overflow,
+        objectFit: ics.objectFit,
+        wrapRadius: cs.borderTopLeftRadius,
+        imgRadius: ics.borderTopLeftRadius,
+        width: rect.width,
+        height: rect.height,
+        imgWidth: imgRect.width,
+        imgHeight: imgRect.height,
+        boxShadow: cs.boxShadow,
+        background: cs.backgroundColor,
+        imgBackground: ics.backgroundColor
+      };
+    });
+
+    expect(metrics.overflow).toBe("hidden");
+    expect(metrics.objectFit).toBe("cover");
+    expect(metrics.background).not.toBe("rgb(0, 0, 0)");
+    expect(metrics.imgBackground).not.toBe("rgb(0, 0, 0)");
+    expect(metrics.boxShadow).toContain("px");
+    const wrapR = radiiPx(metrics.wrapRadius, metrics.width, metrics.height);
+    const imgR = radiiPx(metrics.imgRadius, metrics.imgWidth, metrics.imgHeight);
+    expect(wrapR.horiz).toBeGreaterThan(metrics.width * 0.49);
+    expect(wrapR.vert).toBeGreaterThan(metrics.height * 0.49);
+    expect(imgR.horiz).toBeGreaterThan(metrics.imgWidth * 0.49);
+    expect(imgR.vert).toBeGreaterThan(metrics.imgHeight * 0.49);
+    expect(metrics.imgWidth).toBeCloseTo(metrics.width, 0);
+    expect(metrics.imgHeight).toBeCloseTo(metrics.height, 0);
+    expect(metrics.height / metrics.width).toBeCloseTo(240 / 176, 2);
+
+    const hits = await wrap.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const at = (x, y) => {
+        const node = document.elementFromPoint(x, y);
+        if (!node) return "none";
+        return node.classList.contains("portrait") ? "portrait" : node.tagName.toLowerCase();
+      };
+      const inset = 18;
+      return {
+        corners: [
+          at(rect.left + inset, rect.top + inset),
+          at(rect.right - inset - 1, rect.top + inset),
+          at(rect.left + inset, rect.bottom - inset - 1),
+          at(rect.right - inset - 1, rect.bottom - inset - 1)
+        ],
+        edges: [
+          at(rect.left + rect.width / 2, rect.top + 5),
+          at(rect.left + rect.width / 2, rect.bottom - 6),
+          at(rect.left + 5, rect.top + rect.height / 2),
+          at(rect.right - 6, rect.top + rect.height / 2)
+        ]
+      };
+    });
+
+    expect(hits.corners).not.toContain("portrait");
+    for (const edge of hits.edges) expect(edge).toBe("portrait");
+
+    const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflowX).toBeLessThanOrEqual(1);
+  };
+
+  await checkOval();
+  await page.getByRole("button", { name: "Light" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await checkOval();
+  await expectClean(page);
+});
+
 test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
