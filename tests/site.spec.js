@@ -198,14 +198,13 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
 
   const pipeline = page.locator("#work article", { has: page.getByRole("heading", { name: "Multi-Agent Dev Pipeline", exact: true }) });
   await expect(pipeline).toHaveCount(1);
-  await expect(pipeline).toContainText("Private workflow");
+  await expect(pipeline.locator(".badge")).toHaveText("Private workflow");
+  await expect(pipeline.locator(".tags li")).toHaveText(["Code Review", "Multi-agent", "CI gates"]);
   await expect(pipeline).toContainText("independent builder");
   await expect(pipeline).toContainText("separate PR reviewer");
   await expect(pipeline).toContainText("verified-done proof before merge");
   await expect(pipeline).toContainText("shared skills playbook");
   await expect(pipeline.locator("a")).toHaveCount(0);
-  await expect(pipeline.locator(".tags")).toContainText("Multi-agent");
-  await expect(pipeline.locator(".tags")).toContainText("CI gates");
 
   const hrefs = await page.locator("a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") || ""));
   expect(hrefs.some((href) => /github\.com\/.*grandpa/i.test(href))).toBe(false);
