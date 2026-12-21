@@ -1,0 +1,12 @@
+{
+  "name": "rickbacci-portfolio",
+  "private": true,
+  "description": "Test runner for the rickbacci.me static site. The site itself has no runtime dependencies.",
+  "scripts": {
+    "test": "playwright test",
+    "start": "node tests/static-server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

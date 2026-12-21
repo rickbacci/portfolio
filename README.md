@@ -1,30 +1,15 @@
-Agency Jekyll theme
-====================
+# rickbacci.me
 
-Agency theme based on [Agency bootstrap theme ](http://startbootstrap.com/templates/agency/)
+Zero-dependency static portfolio. Netlify publishes this repository root with no Jekyll or npm build. See `netlify.toml`.
 
-# How to use
+The original 2016 site is preserved as static HTML, CSS, JavaScript, and images at `/2016/`.
 
-###Portfolio 
+## Local check
 
-Portfolio projects are in '/_posts'
+Open `index.html`, or run the tests:
 
-Images are in '/img/portfolio'
-
-###About
-
-Images are in '/img/about/'
-
-###Team
-
-Team members and info are in '_config.yml'
-
-Images are in '/img/team/'
-
-
-# Demo
-
-View this jekyll theme in action [here](https://y7kim.github.io/agency-jekyll-theme)
-
-=========
-For more details, read [documentation](http://jekyllrb.com/)
+```bash
+npm ci
+npx playwright install --with-deps chromium
+npm test
+```

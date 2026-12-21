@@ -1,0 +1,47 @@
+# Static publish of this repository. No Jekyll, npm, or other build step.
+[build]
+  publish = "."
+  command = "echo Static site: no build step"
+
+[context.production]
+  publish = "."
+  command = "echo Static site: no build step"
+
+[context.deploy-preview]
+  publish = "."
+  command = "echo Static site: no build step"
+
+[context.branch-deploy]
+  publish = "."
+  command = "echo Static site: no build step"
+
+[build.processing]
+  skip_processing = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), unload=(self)"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self' data:; script-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    X-XSS-Protection = "0"
+
+# jQuery 1.11 feature-detects with an inline event handler. Allow that only on the preserved snapshot.
+[[headers]]
+  for = "/2016/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), unload=(self)"
+
+[[headers]]
+  for = "/resume.pdf"
+  [headers.values]
+    Content-Type = "application/pdf"
+    Content-Disposition = "inline; filename=\"resume.pdf\""
+    X-Content-Type-Options = "nosniff"
