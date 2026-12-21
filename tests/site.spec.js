@@ -215,7 +215,9 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
 
   await expect(page.getByRole("heading", { name: "How this site was rebuilt (2016 → 2026)" })).toBeVisible();
   await expect(page.getByText("Replaced my original 2016 Jekyll portfolio site with a zero-dependency static build using a versioned multi-agent PR/CI workflow in Grok Bot.")).toBeVisible();
-  await expect(page.getByText(/2016 · Original toggle above/)).toBeVisible();
+  const archiveLink = page.locator("#rebuild").getByRole("link", { name: "View the 2016 original →" });
+  await expect(archiveLink).toBeVisible();
+  await expect(archiveLink).toHaveAttribute("href", "/2016/");
   await expect(page.getByText(/Turing bootcamp/i)).toHaveCount(0);
 
   const html = await page.content();
@@ -227,6 +229,42 @@ test("2026 hero, theme, copy email, projects, portrait, and skyline", async ({ p
   }
 
   await expectClean(page);
+});
+
+test("rebuild card links straight to the 2016 archive and keeps the top-bar toggle", async ({ page }) => {
+  const themes = [
+    { name: "Dark", attr: "dark" },
+    { name: "Light", attr: "light" }
+  ];
+
+  for (const theme of themes) {
+    await page.goto("/");
+    await page.getByRole("button", { name: theme.name }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme.attr);
+
+    const era = page.getByRole("group", { name: "Site version" });
+    await expect(era.getByRole("button", { name: "2026 · Now" })).toBeVisible();
+    await expect(era.getByRole("button", { name: "2016 · Original" })).toBeVisible();
+
+    const card = page.locator("#rebuild");
+    await expect(card.getByRole("heading", { name: "How this site was rebuilt (2016 → 2026)" })).toBeVisible();
+    const link = card.getByRole("link", { name: "View the 2016 original →" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/2016/");
+
+    const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflowX).toBeLessThanOrEqual(1);
+
+    await link.click();
+    await expect(page).toHaveURL(/\/2016\/?$/);
+    await expect(page.getByRole("heading", { name: "Portfolio" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "← 2026 · Now" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+
+    const archiveOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(archiveOverflow).toBeLessThanOrEqual(1);
+    await expectClean(page);
+  }
 });
 
 test("six project cards stay a 2 by 3 grid on desktop and a column on a phone", async ({ page }, testInfo) => {
